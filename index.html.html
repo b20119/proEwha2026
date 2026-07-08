@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이화 수행평가 캘린더</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 600px; margin: 0 auto; }
+        h2, h3 { text-align: center; color: #005A3C; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        input[type="text"], input[type="password"], select, input[type="date"], input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #005A3C; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin-top: 10px; font-weight: bold; }
+        button:hover { background-color: #003d29; }
+        button:disabled { background-color: #999; cursor: not-allowed; }
+        .btn-secondary { background-color: #666; }
+        .btn-secondary:hover { background-color: #444; }
+        .btn-danger { background-color: #cc0000; margin-top: 10px; }
+        .btn-danger:hover { background-color: #990000; }
+        .btn-text { background-color: transparent; color: #005A3C; text-decoration: underline; padding: 0; margin-top: 15px; }
+        .hidden { display: none !important; }
+        
+        .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 5px; background-color: #fafafa;}
+        .checkbox-grid label { font-weight: normal; font-size: 12px; display: flex; align-items: center; cursor: pointer; margin:0;}
+        .checkbox-grid input { margin-right: 5px; cursor: pointer; }
+        .subclass-box { background:#eef5f2; padding:10px; margin-top:10px; border-left: 3px solid #005A3C; border-radius: 4px;}
+        
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .cal-nav button { width: auto; padding: 5px 15px; font-size: 14px; margin: 0; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 20px; }
+        .cal-header { font-weight: bold; text-align: center; background-color: #eef5f2; padding: 5px 0; }
+        .cal-day { border: 1px solid #ddd; height: 80px; padding: 5px; font-size: 12px; overflow-y: auto; position: relative; background: #fff; }
+        .cal-day .date-num { font-weight: bold; margin-bottom: 5px; display: block; }
+        .cal-day.empty-day { background-color: #f9f9f9; border: 1px dashed #eee; }
+        
+        .today-highlight { border: 2px solid #005A3C !important; background-color: #eaf3f0 !important; box-shadow: inset 0 0 5px rgba(0,90,60,0.1); }
+        .today-highlight .date-num { color: #005A3C; font-size: 14px; text-decoration: underline; }
+
+        .assessment-badge { background-color: #eee; color: #333; padding: 3px 5px; border-radius: 3px; border-left: 3px solid #ccc; margin-bottom: 3px; cursor: pointer; font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold;}
+        .badge-pending { background-color: #fff3cd !important; color: #856404 !important; border-left-color: #ffeeba !important; font-weight: normal; }
+        
+        .dday-list, .admin-list { border-top: 2px solid #005A3C; padding-top: 15px; margin-top: 20px;}
+        .list-item { background: #f9f9f9; border-left: 4px solid #005A3C; padding: 10px; margin-bottom: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;}
+        .clickable-item { cursor: pointer; transition: background 0.2s; }
+        .clickable-item:hover { background: #f0f5f2; }
+        .dday-badge { font-size: 18px; font-weight: bold; } 
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 400px; max-height: 90vh; overflow-y: auto;}
+
+        .responsive-img-wrapper { margin: 15px 0; background: #fafafa; padding: 12px; border-radius: 5px; border: 1px dashed #ddd; }
+        .img-flex-container { display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .preview-img { max-width: 60%; height: auto; max-height: 120px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; }
+        .preview-img:hover { opacity: 0.9; }
+        
+        .btn-side-view { display: flex; align-items: center; justify-content: center; width: 45px; height: 45px; background: #005A3C; color: white; border: none; border-radius: 50%; font-size: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); cursor: pointer; transition: background 0.2s; }
+        .btn-side-view:hover { background: #003d29; }
+        .img-instruction { font-size: 11px; color: #666; display: block; margin-top: 8px; text-align: center; }
+
+        .lightbox-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 20px; box-sizing: border-box; }
+        .lightbox-img { max-width: 80vw !important; max-height: 60vh !important; width: auto !important; height: auto !important; object-fit: contain; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        
+        .checklist-container { margin-top: 15px; padding: 12px; background: #f0f7f4; border-radius: 6px; border: 1px solid #cce3d8; }
+        .checklist-item { display: flex; align-items: center; margin-bottom: 8px; font-size: 14px; cursor: pointer; }
+        .checklist-item input[type="checkbox"] { width: 18px; height: 18px; margin-right: 10px; cursor: pointer; accent-color: #005A3C; }
+    </style>
+</head>
+<body>
+
+<div id="login-section" class="container">
+    <h2>수행평가 알리미 로그인</h2>
+    <div class="form-group"><label>아이디</label><input type="text" id="login-id" placeholder="영문/숫자/한글 입력"></div>
+    <div class="form-group"><label>비밀번호</label><input type="password" id="login-pw" placeholder="비밀번호"></div>
+    <button id="btn-login" onclick="handleLogin()">로그인</button>
+    <button class="btn-text" onclick="showSection('signup-section')">아직 계정이 없으신가요? 회원가입</button>
+</div>
+
+<div id="signup-section" class="container hidden">
+    <h2>회원가입</h2>
+    <div style="display: flex; justify-content: space-around; margin-bottom: 15px;">
+        <label><input type="radio" name="role" value="student" checked onchange="toggleRoleForm()"> 학생</label>
+        <label><input type="radio" name="role" value="teacher" onchange="toggleRoleForm()"> 선생님</label>
+        <label><input type="radio" name="role" value="admin" onchange="toggleRoleForm()"> 관리자</label>
+    </div>
+
+    <div class="form-group"><label>아이디 (영문, 숫자, 한글 허용 / 띄어쓰기, 특수문자 불가)</label><input type="text" id="signup-id"></div>
+    <div class="form-group"><label>비밀번호 (6자리 이상)</label><input type="password" id="signup-pw"></div>
+    <div class="form-group"><label>이름</label><input type="text" id="signup-name"></div>
+
+    <div id="teacher-form" class="hidden">
+        <div class="form-group"><label>담당 과목 (다중 선택)</label><div id="teacher-subjects-container" class="checkbox-grid"></div></div>
+        <div id="teacher-subclasses-container"></div>
+        <p style="font-size: 12px; color: #cc0000; font-weight: bold;">* 교사 및 관리자 계정은 가입 후 기존 관리자의 승인이 필요합니다.</p>
+    </div>
+
+    <div id="student-form">
+        <div class="form-group" style="display: flex; gap: 10px;">
+            <div style="flex: 1;"><label>학년</label><select id="student-grade" onchange="renderStudentSubjects()"><option value="">선택</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select></div>
+            <div style="flex: 1;"><label>소속 반</label><select id="student-class"><option value="">반 선택</option><option value="인">인반</option><option value="의">의반</option><option value="예">예반</option><option value="지">지반</option><option value="진">진반</option><option value="선">선반</option><option value="미">미반</option><option value="신">신반</option><option value="희">희반</option><option value="애">애반</option><option value="효">효반</option><option value="제">제반</option></select></div>
+        </div>
+        <div class="form-group hidden" id="student-subjects-group">
+            <label>수강 과목 (다중 선택)</label><div id="student-subjects-container" class="checkbox-grid"></div>
+        </div>
+        <div id="student-subclasses-container"></div>
+    </div>
+
+    <button id="btn-signup" onclick="handleSignup()">가입하기</button>
+    <button class="btn-secondary" onclick="showSection('login-section')">취소</button>
+</div>
+
+<div id="main-section" class="container hidden" style="max-width: 800px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h2 id="user-greeting">캘린더</h2>
+        <button id="btn-add-assessment" style="width: auto; padding: 8px 15px;" onclick="openAddModal()">+ 수행평가 등록</button>
+    </div>
+    
+    <div class="cal-nav">
+        <button class="btn-secondary" onclick="changeMonth(-1)">◀ 이전달</button>
+        <h3 id="calendar-month-title" style="margin: 0; color: #005A3C;">2026년 7월</h3>
+        <button class="btn-secondary" onclick="changeMonth(1)">다음달 ▶</button>
+    </div>
+
+    <div class="calendar-grid" id="calendar-grid"></div>
+    <div class="dday-list"><h3>다가오는 수행평가 (D-Day)</h3><div id="dday-container"></div></div>
+
+    <button class="btn-secondary" style="margin-top: 25px;" onclick="logout()">로그아웃</button>
+</div>
+
+<div id="admin-section" class="container hidden" style="max-width: 800px;">
+    <h2>🛡️ 관리자 대시보드</h2>
+    <button id="btn-admin-add" style="margin-bottom: 20px;" onclick="openAddModal()">+ 관리자 직접 공지 등록</button>
+    <button class="btn-secondary" style="margin-bottom: 20px;" onclick="goToMainCalendar()">📅 메인 캘린더 보기</button>
+    
+    <div class="admin-list">
+        <h3 style="color: #2196F3;">👤 교사/관리자 가입 승인 대기</h3>
+        <div id="pending-users-container"></div>
+    </div>
+
+    <div class="admin-list">
+        <h3 style="color: #ff9800;">📝 학생 수행평가 등록 승인 대기</h3>
+        <div id="pending-assessments-container"></div>
+    </div>
+
+    <button class="btn-secondary" style="margin-top: 30px;" onclick="logout()">로그아웃</button>
+</div>
+
+<div id="add-modal" class="modal hidden">
+    <div class="modal-content">
+        <h3 id="add-modal-title">수행평가 등록</h3>
+        <p id="add-modal-desc" style="font-size: 12px; color: #666;">* 학생 등록 건은 관리자 승인 후 노출됩니다.</p>
+        <div class="form-group"><label>제목</label><input type="text" id="add-title"></div>
+        <div class="form-group"><label>대상 분반 선택</label><select id="add-target-subject"></select></div>
+        <div class="form-group"><label>날짜</label><input type="date" id="add-date"></div>
+        <div class="form-group"><label>설명 (안내)</label><input type="text" id="add-desc"></div>
+        
+        <div class="form-group">
+            <label>제출 필요 항목 셀프 체크리스트 (선택)</label>
+            <input type="text" id="add-checklist" placeholder="쉼표(,)로 구분 (예: 보고서, 발표 PPT, 대본)">
+        </div>
+
+        <div class="form-group"><label>첨부 이미지 (선택)</label><input type="file" id="add-file" accept="image/*"></div>
+        
+        <button id="btn-submit" onclick="submitAssessment()">✅ 등록 완료하기</button>
+        <button class="btn-secondary" onclick="document.getElementById('add-modal').classList.add('hidden')">닫기</button>
+    </div>
+</div>
+
+<div id="detail-modal" class="modal hidden">
+    <div class="modal-content">
+        <h3 id="detail-title">제목</h3>
+        <p><strong>상태:</strong> <span id="detail-status" style="color: #cc0000; font-weight: bold;"></span></p>
+        <p><strong>과목/분반:</strong> <span id="detail-subject"></span></p>
+        <p><strong>날짜:</strong> <span id="detail-date"></span></p>
+        <p><strong>설명:</strong> <span id="detail-desc"></span></p>
+        
+        <div id="detail-checklist-container" class="checklist-container hidden">
+            <p style="margin:0 0 10px 0; font-weight:bold; color:#005A3C;">✅ 제출 여부 셀프 체크</p>
+            <div id="detail-checklist-items"></div>
+            <p style="font-size:11px; color:#666; margin:8px 0 0 0;">* 체크 여부는 본인 기기에만 저장됩니다.</p>
+        </div>
+
+        <div id="detail-img-container" class="responsive-img-wrapper hidden">
+            <div class="img-flex-container">
+                <img id="detail-preview-img" src="" alt="첨부 이미지" class="preview-img" onclick="openLightbox(this.src)">
+                <button id="detail-view-btn" class="btn-side-view" title="전체 이미지 보기">🔍</button>
+            </div>
+            <span class="img-instruction">💡 이미지나 버튼을 누르면 사진 전체를 한눈에 볼 수 있습니다.</span>
+        </div>
+
+        <div id="admin-delete-container" class="hidden">
+            <button id="btn-delete-assessment" class="btn-danger">🗑️ 이 수행평가 삭제하기</button>
+        </div>
+        <button class="btn-secondary" style="margin-top:20px;" onclick="document.getElementById('detail-modal').classList.add('hidden')">닫기</button>
+    </div>
+</div>
+
+<div id="lightbox-modal" class="modal hidden" onclick="closeLightbox()">
+    <div class="lightbox-wrapper" onclick="event.stopPropagation()">
+        <img id="lightbox-img" class="lightbox-img" src="" alt="전체 구성 보기">
+        <span style="color: #eee; font-size: 13px; margin-top: 15px; text-align: center; font-weight: bold;">📱 이미지를 길게 누르면 저장 가능</span>
+        <button style="margin-top: 15px; width: auto; padding: 10px 40px; background-color: #005A3C; color: white; border: none; border-radius: 5px; font-size: 15px; font-weight: bold;" onclick="closeLightbox()">닫기</button>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBYuAvaCGUT0ZEydAfou4rGe6UCepPJjk8",
+        authDomain: "test-19373.firebaseapp.com",
+        projectId: "test-19373",
+        storageBucket: "test-19373.firebasestorage.app",
+        messagingSenderId: "72475153629",
+        appId: "1:72475153629:web:0f9a67178ab4d61246b734",
+    };
+    
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let currentUserData = null;
+    let currentCalendarDate = new Date(); 
+
+    const CLOUD_NAME = "egapccac"; 
+    const UPLOAD_PRESET = "egapccac";
+
+    function showSection(sectionId) {
+        document.getElementById('login-section').classList.add('hidden');
+        document.getElementById('signup-section').classList.add('hidden');
+        document.getElementById('main-section').classList.add('hidden');
+        document.getElementById('admin-section').classList.add('hidden');
+        document.getElementById(sectionId).classList.remove('hidden');
+    }
+
+    function goToMainCalendar() {
+        document.getElementById('user-greeting').innerText = `관리자 모드 캘린더`;
+        showSection('main-section');
+        loadCalendarAndData();
+    }
+
+    const subjectsData = {
+        1: ["한국사1", "공통국어1", "공통수학1", "공통영어1", "통합사회1", "통합과학1"],
+        2: ["확률과 통계", "생명과학", "세계시민과 지리", "독일어회화 I", "프랑스어", "일본어", "중국어", "현대사회와 윤리", "물리학", "대수", "전공기초독일어", "세계사", "영어 I", "화학", "사회와 문화", "문학", "지구과학", "프로그래밍"],
+        3: ["사회·문화", "심화국어", "기하", "물리학 II", "한국사", "세계지리", "화학 II", "미적분", "심화영어독해 I", "경제수학", "영어 독해와 작문", "동아시아사", "지구과학 II", "생명과학 II", "화법과작문", "언어와매체", "생활과 윤리"]
+    };
+    const chemistryClasses = ["사탐실(탐1-인,의,선)", "2인(탐1-인,진,희)", "2미", "2신", "2희(탐2-진,선,희)", "2애", "2효(탐3-의,예,선,효)", "2제"];
+    const biologyClasses = ["탐1(미희)", "탐1(의진선효)", "애", "인", "신", "제", "탐3(의예지진선희)", "탐2(예지진선희)"];
+    const normalClasses = ["인", "의", "예", "지", "진", "선", "미", "신", "희", "애", "효", "제"]; 
+
+    const allSubjectsList = [...subjectsData[1], ...subjectsData[2], ...subjectsData[3]];
+    const uniqueSubjects = [...new Set(allSubjectsList)].sort();
+    const subjectColorMap = {};
+    
+    uniqueSubjects.forEach((sub, index) => {
+        const hue = Math.floor((index * 137.5) % 360);
+        subjectColorMap[sub] = {
+            bg: `hsl(${hue}, 85%, 90%)`,
+            text: `hsl(${hue}, 85%, 30%)`
+        };
+    });
+
+    function getSubjectColor(subject) {
+        if (!subject) return { bg: "#eee", text: "#333" };
+        if (subject === "전체공지") return { bg: "#ffcccc", text: "#cc0000" }; 
+        
+        const baseSubject = subject.split('-')[0];
+        
+        if (subjectColorMap[baseSubject]) {
+            return subjectColorMap[baseSubject];
+        } else {
+            let hash = 0;
+            for (let i = 0; i < baseSubject.length; i++) hash = baseSubject.charCodeAt(i) + ((hash << 5) - hash);
+            const hue = Math.abs(hash) % 360;
+            return { bg: `hsl(${hue}, 85%, 90%)`, text: `hsl(${hue}, 85%, 30%)` };
+        }
+    }
+
+    function toggleRoleForm() {
+        const role = document.querySelector('input[name="role"]:checked').value;
+        document.getElementById('teacher-form').classList.add('hidden');
+        document.getElementById('student-form').classList.add('hidden');
+        if (role === 'teacher') { document.getElementById('teacher-form').classList.remove('hidden'); renderTeacherSubjects(); }
+        if (role === 'student') document.getElementById('student-form').classList.remove('hidden');
+    }
+
+    function renderTeacherSubjects() {
+        const container = document.getElementById('teacher-subjects-container');
+        if(container.innerHTML !== "") return;
+        let allSubjects = [...subjectsData[1], ...subjectsData[2], ...subjectsData[3]];
+        container.innerHTML = allSubjects.map(sub => `<label><input type="checkbox" name="teacher-subject" value="${sub}" onchange="updateSubclasses('teacher')"> ${sub}</label>`).join('');
+    }
+
+    function renderStudentSubjects() {
+        const grade = document.getElementById('student-grade').value;
+        const group = document.getElementById('student-subjects-group');
+        const container = document.getElementById('student-subjects-container');
+        document.getElementById('student-subclasses-container').innerHTML = ""; 
+        if (!grade) return group.classList.add('hidden');
+        group.classList.remove('hidden');
+        container.innerHTML = subjectsData[grade].map(sub => `<label><input type="checkbox" name="student-subject" value="${sub}" onchange="updateSubclasses('student')"> ${sub}</label>`).join('');
+    }
+
+    function updateSubclasses(role) {
+        const container = document.getElementById(`${role}-subclasses-container`);
+        container.innerHTML = ""; 
+        const checkedSubjects = Array.from(document.querySelectorAll(`input[name="${role}-subject"]:checked`)).map(cb => cb.value);
+
+        checkedSubjects.forEach(subject => {
+            if (subject === "생명과학") {
+                const inputType = role === 'student' ? 'radio' : 'checkbox';
+                container.innerHTML += `<div class="subclass-box"><b>🌱 생명과학 분반</b><br><div class="checkbox-grid">` +
+                    biologyClasses.map(cls => `<label><input type="${inputType}" name="${role}-subclass-bio" value="생명과학-${cls}"> ${cls}</label>`).join('') + `</div></div>`;
+            } else if (subject === "화학") {
+                const inputType = role === 'student' ? 'radio' : 'checkbox';
+                container.innerHTML += `<div class="subclass-box"><b>🧪 화학 분반</b><br><div class="checkbox-grid">` +
+                    chemistryClasses.map(cls => `<label><input type="${inputType}" name="${role}-subclass-chem" value="화학-${cls}"> ${cls}</label>`).join('') + `</div></div>`;
+            } else {
+                if (role === 'teacher') {
+                    container.innerHTML += `<div class="subclass-box"><b>📘 ${subject} 담당 반</b><br><div class="checkbox-grid">` +
+                        normalClasses.map(cls => `<label><input type="checkbox" name="teacher-subclass-normal" value="${subject}-${cls}"> ${cls}반</label>`).join('') + `</div></div>`;
+                }
+            }
+        });
+    }
+
+    async function handleSignup() {
+        const btn = document.getElementById('btn-signup');
+        btn.disabled = true;
+        btn.innerText = "가입 처리 중...";
+
+        try {
+            const id = document.getElementById('signup-id').value.trim(); 
+            const pw = document.getElementById('signup-pw').value;
+            const name = document.getElementById('signup-name').value.trim();
+            const role = document.querySelector('input[name="role"]:checked').value;
+            
+            if(!id || !pw || !name) {
+                alert("🚨 아이디, 비밀번호, 이름을 모두 입력해주세요.");
+                throw new Error("입력값 누락");
+            }
+
+            // ✅ 변경점: 한글, 영문, 숫자 모두 허용하되 특수문자나 공백이 있으면 경고 후 차단
+            if (/[^a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ]/.test(id)) {
+                alert("🚨 아이디에는 괄호, 띄어쓰기, 특수문자를 사용할 수 없습니다.\n영문, 숫자, 한글만 입력해주세요.");
+                throw new Error("잘못된 아이디 형식");
+            }
+
+            const safeId = id; // 한글/영문/숫자로만 이루어진 안전한 아이디
+            const dummyEmail = safeId + "@ewha.calendar.com";
+            let user;
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(dummyEmail, pw);
+                user = userCredential.user;
+            } catch (err) {
+                if(err.code === 'auth/email-already-in-use') alert("🚨 이미 가입된 아이디입니다.");
+                else if (err.code === 'auth/weak-password') alert("🚨 비밀번호는 6자리 이상이어야 합니다.");
+                else alert("🚨 계정 생성 실패: " + err.message);
+                throw err;
+            }
+
+            let accountStatus = (role === 'student') ? 'approved' : 'pending';
+
+            let userData = { uid: user.uid, id: safeId, name: name, role: role, status: accountStatus };
+            let myCourses = [];
+
+            if (role === 'teacher') {
+                Array.from(document.querySelectorAll(`input[name="teacher-subclass-bio"]:checked`)).forEach(cb => myCourses.push(cb.value));
+                Array.from(document.querySelectorAll(`input[name="teacher-subclass-chem"]:checked`)).forEach(cb => myCourses.push(cb.value));
+                Array.from(document.querySelectorAll(`input[name="teacher-subclass-normal"]:checked`)).forEach(cb => myCourses.push(cb.value));
+            } else if (role === 'student') {
+                const studentClass = document.getElementById('student-class').value;
+                if(!studentClass) {
+                    alert("🚨 소속 반을 선택해주세요!");
+                    throw new Error("반 누락");
+                }
+                userData.grade = document.getElementById('student-grade').value || "";
+                userData.studentClass = studentClass;
+                
+                const checkedSubjects = Array.from(document.querySelectorAll(`input[name="student-subject"]:checked`)).map(cb => cb.value);
+                checkedSubjects.forEach(subject => {
+                    if (subject === "생명과학") {
+                        const bio = document.querySelector(`input[name="student-subclass-bio"]:checked`);
+                        if(bio) myCourses.push(bio.value);
+                    } else if (subject === "화학") {
+                        const chem = document.querySelector(`input[name="student-subclass-chem"]:checked`);
+                        if(chem) myCourses.push(chem.value);
+                    } else {
+                        myCourses.push(`${subject}-${studentClass}`);
+                    }
+                });
+            } else if (role === 'admin') {
+                myCourses = ['전체공지'];
+            }
+            userData.myCourses = myCourses;
+
+            try {
+                await db.collection('users').doc(user.uid).set(userData);
+            } catch(dbErr) {
+                alert("🚨 계정은 만들어졌으나 DB 저장이 막혔습니다. 규칙을 확인하세요!");
+                throw dbErr;
+            }
+
+            if (accountStatus === 'pending') {
+                window.alert(`가입 요청 완료!\n${name}님, 보안을 위해 관리자의 승인 후 로그인이 가능합니다.`);
+            } else {
+                window.alert(`🎉 회원가입 성공!\n${name}님, 정상적으로 처리되었습니다. 이제 로그인해주세요!`);
+            }
+            
+            showSection('login-section');
+            document.getElementById('signup-id').value = "";
+            document.getElementById('signup-pw').value = "";
+            document.getElementById('signup-name').value = "";
+
+        } catch (error) {
+            console.log("회원가입 에러: ", error);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "가입하기";
+        }
+    }
+
+    async function handleLogin() {
+        // ✅ 변경점: 로그인 시에도 한글, 영문, 숫자 그대로 인식하도록 변경
+        const id = document.getElementById('login-id').value.trim();
+        const pw = document.getElementById('login-pw').value;
+        if(!id || !pw) return alert("🚨 아이디와 비밀번호를 입력하세요!");
+        
+        try {
+            const userCredential = await auth.signInWithEmailAndPassword(id + "@ewha.calendar.com", pw);
+            const userDoc = await db.collection('users').doc(userCredential.user.uid).get();
+            currentUserData = userDoc.data();
+
+            if (currentUserData.status === 'pending') {
+                alert("⏳ 아직 관리자의 가입 승인을 기다리고 있습니다.\n승인 완료 후 다시 로그인해 주세요.");
+                auth.signOut();
+                return;
+            } else if (currentUserData.status === 'rejected') {
+                alert("❌ 관리자에 의해 가입이 거절되었습니다.");
+                auth.signOut();
+                return;
+            }
+
+            if(currentUserData.role === 'admin') {
+                showSection('admin-section');
+                loadAdminData();
+            } else {
+                document.getElementById('user-greeting').innerText = `${currentUserData.name}님의 캘린더`;
+                showSection('main-section');
+                loadCalendarAndData();
+            }
+        } catch (error) {
+            alert("🚨 로그인 실패: 아이디와 비밀번호를 다시 확인해주세요.");
+        }
+    }
+
+    function logout() {
+        auth.signOut();
+        currentUserData = null;
+        showSection('login-section');
+    }
+
+    function openAddModal() {
+        const targetSelect = document.getElementById('add-target-subject');
+        targetSelect.innerHTML = "";
+        
+        if (currentUserData.role === 'admin') {
+            targetSelect.innerHTML = `<option value="전체공지">전교생 전체 공지</option>`;
+            let allOptions = ["전체공지"];
+            Object.values(subjectsData).flat().forEach(s => {
+                normalClasses.forEach(c => allOptions.push(`${s}-${c}`));
+            });
+            chemistryClasses.forEach(c => allOptions.push(`화학-${c}`));
+            biologyClasses.forEach(c => allOptions.push(`생명과학-${c}`));
+            
+            targetSelect.innerHTML = allOptions.map(course => `<option value="${course}">${course}</option>`).join('');
+        } else {
+            if(!currentUserData.myCourses || currentUserData.myCourses.length === 0) {
+                alert("⚠️ 담당(수강)하는 분반 정보가 없습니다.");
+            }
+            targetSelect.innerHTML = currentUserData.myCourses.map(course => `<option value="${course}">${course}</option>`).join('');
+        }
+        document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    async function submitAssessment() {
+        const title = document.getElementById('add-title').value.trim();
+        const targetSubject = document.getElementById('add-target-subject').value;
+        const date = document.getElementById('add-date').value;
+        const desc = document.getElementById('add-desc').value;
+        const checklistRaw = document.getElementById('add-checklist').value;
+        const fileInput = document.getElementById('add-file');
+        const submitBtn = document.getElementById('btn-submit');
+
+        if(!title || !date || !targetSubject) {
+            return alert("🚨 제목, 대상 분반, 날짜는 필수 입력 사항입니다!");
+        }
+        
+        const checklist = checklistRaw.split(',').map(s => s.trim()).filter(s => s !== "");
+
+        submitBtn.innerText = "서버 저장 중...";
+        submitBtn.disabled = true;
+
+        try {
+            const status = currentUserData.role === 'student' ? 'pending' : 'approved';
+            let fileUrl = null;
+            
+            if (fileInput.files.length > 0) {
+                try {
+                    const file = fileInput.files[0];
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('upload_preset', UPLOAD_PRESET);
+
+                    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const responseData = await response.json();
+                    fileUrl = responseData.secure_url;
+                } catch(imgErr) {
+                    console.error("Cloudinary upload error:", imgErr);
+                    alert("⚠️ 이미지 서버 업로드 실패. 글 내용만 우선 등록됩니다.");
+                }
+            }
+
+            await db.collection('assessments').add({
+                title: title, 
+                targetSubject: targetSubject, 
+                date: date, 
+                desc: desc || "", 
+                checklist: checklist,
+                fileUrl: fileUrl, 
+                authorId: currentUserData.id, 
+                authorName: currentUserData.name, 
+                authorRole: currentUserData.role, 
+                status: status,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            window.alert(status === 'pending' ? "✅ 성공! 관리자 승인 대기열에 등록되었습니다." : "✅ 성공! 수행평가가 캘린더에 등록되었습니다!");
+            
+            document.getElementById('add-title').value = "";
+            document.getElementById('add-date').value = "";
+            document.getElementById('add-desc').value = "";
+            document.getElementById('add-checklist').value = "";
+            document.getElementById('add-file').value = ""; 
+            document.getElementById('add-modal').classList.add('hidden');
+            
+            if(currentUserData.role === 'admin' && document.getElementById('admin-section').classList.contains('hidden') === false) loadAdminData();
+            else loadCalendarAndData();
+
+        } catch (error) {
+            alert("🚨 글 등록 실패: " + error.message);
+        } finally {
+            submitBtn.innerText = "✅ 등록 완료하기";
+            submitBtn.disabled = false;
+        }
+    }
+
+    function changeMonth(direction) {
+        currentCalendarDate.setMonth(currentCalendarDate.getMonth() + direction);
+        loadCalendarAndData();
+    }
+
+    async function approveUserAccount(userId) {
+        if(confirm("이 사용자의 가입을 승인하시겠습니까?")) {
+            await db.collection('users').doc(userId).update({ status: 'approved' });
+            alert("✅ 가입이 승인되었습니다.");
+            loadAdminData();
+        }
+    }
+
+    async function rejectUserAccount(userId) {
+        if(confirm("이 사용자의 가입을 거절하시겠습니까?\n거절된 사용자는 접속할 수 없습니다.")) {
+            await db.collection('users').doc(userId).update({ status: 'rejected' });
+            alert("❌ 가입이 거절되었습니다.");
+            loadAdminData();
+        }
+    }
+
+    async function loadAdminData() {
+        const pendingAssessmentsContainer = document.getElementById('pending-assessments-container');
+        const pendingUsersContainer = document.getElementById('pending-users-container');
+        
+        pendingAssessmentsContainer.innerHTML = "로딩 중...";
+        pendingUsersContainer.innerHTML = "로딩 중...";
+
+        try {
+            const usersSnapshot = await db.collection('users').where('status', '==', 'pending').get();
+            pendingUsersContainer.innerHTML = "";
+            if (usersSnapshot.empty) {
+                pendingUsersContainer.innerHTML = "<p style='font-size:14px; color:#666;'>대기 중인 가입 요청이 없습니다.</p>";
+            } else {
+                usersSnapshot.forEach(doc => {
+                    const data = doc.data();
+                    const roleLabel = data.role === 'teacher' ? '👩‍🏫 교사' : '🛡️ 관리자';
+                    
+                    const item = document.createElement('div');
+                    item.className = "list-item";
+                    item.innerHTML = `
+                        <div><strong>${roleLabel} - ${data.name}</strong><br><span style="font-size:12px; color:#555;">ID: ${data.id}</span></div>
+                        <div style="display:flex; gap:5px;">
+                            <button style="width:auto; padding:5px 10px;" onclick="approveUserAccount('${doc.id}')">✔️ 승인</button>
+                            <button style="width:auto; padding:5px 10px; background-color:#cc0000;" onclick="rejectUserAccount('${doc.id}')">❌ 거절</button>
+                        </div>`;
+                    pendingUsersContainer.appendChild(item);
+                });
+            }
+
+            const assessmentsSnapshot = await db.collection('assessments').where('status', '==', 'pending').get();
+            pendingAssessmentsContainer.innerHTML = "";
+            if (assessmentsSnapshot.empty) {
+                pendingAssessmentsContainer.innerHTML = "<p style='font-size:14px; color:#666;'>대기 중인 수행평가 건이 없습니다.</p>";
+            } else {
+                assessmentsSnapshot.forEach(doc => {
+                    const data = doc.data();
+                    const item = document.createElement('div');
+                    item.className = "list-item";
+                    item.innerHTML = `
+                        <div><strong>[${data.targetSubject}] ${data.title}</strong><br><span style="font-size:12px; color:#555;">${data.date} | 요청자: ${data.authorName}</span></div>
+                        <div style="display:flex; gap:5px;">
+                            <button style="width:auto; padding:5px 10px;" id="btn-appr-${doc.id}">✔️ 승인</button>
+                            <button style="width:auto; padding:5px 10px; background-color:#cc0000;" id="btn-del-${doc.id}">🗑️ 삭제</button>
+                        </div>`;
+                    pendingAssessmentsContainer.appendChild(item);
+                    
+                    document.getElementById(`btn-appr-${doc.id}`).onclick = (e) => { e.stopPropagation(); approveAssessment(doc.id); };
+                    document.getElementById(`btn-del-${doc.id}`).onclick = (e) => { e.stopPropagation(); deleteAssessment(doc.id); };
+                });
+            }
+        } catch(e) {
+            pendingAssessmentsContainer.innerHTML = "데이터를 불러올 수 없습니다.";
+            pendingUsersContainer.innerHTML = "데이터를 불러올 수 없습니다.";
+        }
+    }
+
+    async function approveAssessment(docId) {
+        if(confirm("이 평가 항목을 승인하시겠습니까?")) {
+            await db.collection('assessments').doc(docId).update({ status: 'approved' });
+            alert("🎉 승인 완료!");
+            loadAdminData();
+        }
+    }
+
+    async function deleteAssessment(docId) {
+        if(confirm("정말로 이 수행평가를 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.")) {
+            try {
+                await db.collection('assessments').doc(docId).delete();
+                alert("🗑️ 삭제가 완료되었습니다.");
+                document.getElementById('detail-modal').classList.add('hidden');
+                
+                if(currentUserData.role === 'admin' && !document.getElementById('admin-section').classList.contains('hidden')) {
+                    loadAdminData();
+                } else {
+                    loadCalendarAndData();
+                }
+            } catch (err) {
+                alert("삭제에 실패했습니다: " + err.message);
+            }
+        }
+    }
+
+    async function loadCalendarAndData() {
+        const calGrid = document.getElementById('calendar-grid');
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        
+        const year = currentCalendarDate.getFullYear();
+        const month = currentCalendarDate.getMonth();
+        
+        const realToday = new Date();
+        
+        document.getElementById('calendar-month-title').innerText = `${year}년 ${month + 1}월`;
+        calGrid.innerHTML = days.map(d => `<div class="cal-header">${d}</div>`).join('');
+        
+        const firstDayIndex = new Date(year, month, 1).getDay();
+        for(let space = 0; space < firstDayIndex; space++) {
+            calGrid.innerHTML += `<div class="cal-day empty-day"></div>`;
+        }
+        
+        const totalDays = new Date(year, month + 1, 0).getDate();
+        for(let i = 1; i <= totalDays; i++) {
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+            const isToday = (year === realToday.getFullYear() && month === realToday.getMonth() && i === realToday.getDate());
+            const todayClass = isToday ? ' today-highlight' : '';
+            
+            calGrid.innerHTML += `<div class="cal-day${todayClass}" id="day-${dateStr}"><span class="date-num">${i}</span></div>`;
+        }
+
+        const ddayContainer = document.getElementById('dday-container');
+        ddayContainer.innerHTML = "";
+        
+        let today = new Date(); 
+        today.setHours(0,0,0,0);
+
+        let upcomingAssessments = []; 
+
+        try {
+            const snapshot = await db.collection('assessments').get();
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                const fullData = { id: doc.id, ...data };
+                
+                const isAdminMode = (currentUserData.role === 'admin');
+                const isMyCourse = currentUserData.myCourses && (currentUserData.myCourses.includes(data.targetSubject) || data.targetSubject === '전체공지');
+                const isAuthorizedToShow = isAdminMode || isMyCourse;
+
+                if (isAuthorizedToShow && (data.status === 'approved' || (data.status === 'pending' && data.authorId === currentUserData.id))) {
+                    
+                    const dayBox = document.getElementById(`day-${data.date}`);
+                    if (dayBox) {
+                        const badge = document.createElement('div');
+                        const subjectColors = getSubjectColor(data.targetSubject);
+                        
+                        if (data.status === 'pending') {
+                            badge.className = 'assessment-badge badge-pending';
+                        } else {
+                            badge.className = 'assessment-badge';
+                            badge.style.backgroundColor = subjectColors.bg;
+                            badge.style.color = subjectColors.text;
+                            badge.style.borderLeftColor = subjectColors.text;
+                        }
+                        
+                        badge.innerText = `[${data.targetSubject.split('-')[0]}] ${data.title}`;
+                        badge.onclick = () => openDetailModal(fullData);
+                        dayBox.appendChild(badge);
+                    }
+
+                    if(data.status === 'approved') {
+                        const assessDate = new Date(data.date);
+                        assessDate.setHours(0,0,0,0);
+                        const diffTime = Math.ceil((assessDate - today) / (1000 * 60 * 60 * 24));
+                        
+                        if(diffTime >= 0) {
+                            upcomingAssessments.push({ fullData, data, diffTime });
+                        }
+                    }
+                }
+            });
+
+            upcomingAssessments.sort((a, b) => a.diffTime - b.diffTime);
+
+            upcomingAssessments.forEach(item => {
+                const { fullData, data, diffTime } = item;
+                
+                let ddayColor = "#E74C3C"; 
+                if (diffTime >= 14) ddayColor = "#28B463"; 
+                else if (diffTime >= 7) ddayColor = "#D4AC0D"; 
+                else if (diffTime >= 3) ddayColor = "#E67E22"; 
+
+                const ddayItem = document.createElement('div');
+                ddayItem.className = "list-item clickable-item";
+                ddayItem.innerHTML = `<div><strong>${data.title}</strong><br><span style="font-size:13px; color:#555;">${data.targetSubject} | ${data.date}</span></div><div class="dday-badge" style="color:${ddayColor};">${diffTime === 0 ? 'D-Day' : `D-${diffTime}`}</div>`;
+                
+                ddayItem.onclick = () => openDetailModal(fullData);
+                ddayContainer.appendChild(ddayItem);
+            });
+
+        } catch(e) {
+            ddayContainer.innerHTML = "데이터를 불러올 수 없습니다.";
+        }
+    }
+
+    function openDetailModal(data) {
+        document.getElementById('detail-title').innerText = data.title;
+        document.getElementById('detail-status').innerText = data.status === 'pending' ? "⏳ 승인 대기 중" : "✅ 승인 완료";
+        document.getElementById('detail-subject').innerText = data.targetSubject;
+        document.getElementById('detail-date').innerText = data.date;
+        document.getElementById('detail-desc').innerText = data.desc || "설명 없음";
+        
+        const checklistContainer = document.getElementById('detail-checklist-container');
+        const checklistItems = document.getElementById('detail-checklist-items');
+        checklistItems.innerHTML = "";
+        
+        if (data.checklist && data.checklist.length > 0) {
+            checklistContainer.classList.remove('hidden');
+            data.checklist.forEach((item, index) => {
+                const storageKey = `chk_${currentUserData.id}_${data.id}_${index}`;
+                const isChecked = localStorage.getItem(storageKey) === 'true';
+                
+                const label = document.createElement('label');
+                label.className = "checklist-item";
+                label.innerHTML = `
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} 
+                    onchange="localStorage.setItem('${storageKey}', this.checked)">
+                    ${item}
+                `;
+                checklistItems.appendChild(label);
+            });
+        } else {
+            checklistContainer.classList.add('hidden');
+        }
+
+        const imgContainer = document.getElementById('detail-img-container');
+        const previewImg = document.getElementById('detail-preview-img');
+        const viewBtn = document.getElementById('detail-view-btn');
+        
+        if (data.fileUrl) { 
+            imgContainer.classList.remove('hidden'); 
+            previewImg.src = data.fileUrl; 
+            viewBtn.onclick = () => openLightbox(data.fileUrl); 
+        } else { 
+            imgContainer.classList.add('hidden'); 
+            previewImg.src = "";
+        }
+        
+        const deleteContainer = document.getElementById('admin-delete-container');
+        if (currentUserData && currentUserData.role === 'admin' && data.id) {
+            deleteContainer.classList.remove('hidden');
+            document.getElementById('btn-delete-assessment').onclick = () => deleteAssessment(data.id);
+        } else {
+            deleteContainer.classList.add('hidden');
+        }
+
+        document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function openLightbox(imgSrc) {
+        document.getElementById('lightbox-img').src = imgSrc;
+        document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox-modal').classList.add('hidden');
+    }
+</script>
+</body>
+</html>
